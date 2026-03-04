@@ -8,6 +8,10 @@ help: |
   4. 支持从 JSON 卡片中提取并处理链接
 
   使用方法：直接在群内发送包含链接的消息即可自动处理
-version: v1.0.0
+  
+  配置说明：
+  - only_reply_on_change: 仅在链接有变化时才回复
+  - user_blacklist: 黑名单用户ID，用逗号分隔
+version: v1.0.1
 author: Assistant
 repo: https://github.com/assistant/astrbot_link_sanitizer

@@ -23,7 +23,7 @@ from .core.resolvers import resolve_short_url, parse_zhihu_url
 from .core.common import extract_urls, is_short_url
 
 
-@register("astrbot_link_sanitizer", "assistant", "链接清理与解析插件", "1.0.0")
+@register("astrbot_link_sanitizer", "assistant", "链接清理与解析插件", "1.0.1")
 class LinkSanitizerPlugin(Star):
     """链接清理与解析插件主类"""
     
@@ -32,7 +32,6 @@ class LinkSanitizerPlugin(Star):
         self.config = config or {}
         self._load_config()
         
-        # 初始化清理器
         self.base_cleaner = BaseCleaner(self.custom_tracking_params)
         self.bili_cleaner = BilibiliCleaner(self.custom_tracking_params)
         self.xhs_cleaner = XiaohongshuCleaner(self.custom_tracking_params)
@@ -42,18 +41,25 @@ class LinkSanitizerPlugin(Star):
     
     def _load_config(self):
         """加载配置"""
-        # 基础开关
         self.enable_auto_clean = bool(self._get_config('enable_auto_clean', True))
         self.enable_shortlink_resolve = bool(self._get_config('enable_shortlink_resolve', True))
         self.enable_zhihu_parse = bool(self._get_config('enable_zhihu_parse', True))
         self.enable_json_card_parse = bool(self._get_config('enable_json_card_parse', True))
         
-        # 回复模式
         self.reply_mode = str(self._get_config('reply_mode', '合并发送'))
         self.include_original_link = bool(self._get_config('include_original_link', False))
         self.max_preview_length = int(self._get_config('max_preview_length', 500))
         
-        # 自定义参数
+        self.only_reply_on_change = bool(self._get_config('only_reply_on_change', True))
+        
+        blacklist_str = str(self._get_config('user_blacklist', ''))
+        self.user_blacklist = set()
+        if blacklist_str.strip():
+            for uid in blacklist_str.split(','):
+                uid = uid.strip()
+                if uid:
+                    self.user_blacklist.add(uid)
+        
         custom_params_str = str(self._get_config('custom_tracking_params', ''))
         self.custom_tracking_params = []
         if custom_params_str.strip():
@@ -67,9 +73,15 @@ class LinkSanitizerPlugin(Star):
     
     @staticmethod
     def _is_self_message(event: AstrMessageEvent) -> bool:
-        """检查是否是自己发送的消息"""
         try:
             return str(event.get_sender_id()) == str(event.get_self_id())
+        except:
+            return False
+    
+    def _is_user_blacklisted(self, event: AstrMessageEvent) -> bool:
+        try:
+            sender_id = str(event.get_sender_id())
+            return sender_id in self.user_blacklist
         except:
             return False
     
@@ -134,16 +146,16 @@ class LinkSanitizerPlugin(Star):
         return result
     
     def _format_result(self, results: list[dict]) -> list[str]:
-        """格式化处理结果"""
         messages = []
         
         for result in results:
             parts = []
+            has_content = False
             
-            # 如果是知乎，显示详细信息
             if result.get('zhihu_info'):
                 zhihu = result['zhihu_info']
                 parts.append(f"📝 {zhihu.get('title', '未知标题')}")
+                has_content = True
                 
                 if zhihu.get('author'):
                     parts.append(f"👤 作者: {zhihu['author']}")
@@ -154,40 +166,39 @@ class LinkSanitizerPlugin(Star):
                 if zhihu.get('vote_count'):
                     parts.append(f"👍 {zhihu['vote_count']} 赞同")
             
-            # 显示清理后的链接
             if result.get('cleaned_url') and result['cleaned_url'] != result['original_url']:
+                has_content = True
                 if self.include_original_link:
                     parts.append(f"原始: {result['original_url']}")
                 parts.append(f"清理后: {result['cleaned_url']}")
             
-            # 显示短链接解析结果
             if result.get('is_short') and result.get('resolved_url'):
+                has_content = True
                 parts.append(f"解析后: {result['resolved_url']}")
             
-            if parts:
+            if has_content and parts:
                 messages.append('\n'.join(parts))
         
         return messages
     
     @filter.regex(r'https?://[^\s]+')
     async def handle_url_message(self, event: AstrMessageEvent):
-        """处理包含URL的消息"""
         if self._is_self_message(event):
             return
+        if self._is_user_blacklisted(event):
+            logger.debug(f"用户 {event.get_sender_id()} 在黑名单中，跳过处理")
+            return
         
-        # 获取消息文本
         text = event.message_str
         if not text:
             return
         
-        # 提取URL
         urls = extract_urls(text)
         if not urls:
             return
         
         logger.info(f"🔗 检测到 {len(urls)} 个链接")
         
-        # 处理每个URL
         results = []
         for url in urls:
             result = await self._process_url(url)
@@ -197,36 +208,30 @@ class LinkSanitizerPlugin(Star):
         if not results:
             return
         
-        # 格式化并发送结果
         messages = self._format_result(results)
         if not messages:
             return
         
-        # 根据回复模式发送
         if self.reply_mode == '静默':
             logger.info(f"链接处理完成: {len(results)} 个")
             return
         
         if self.reply_mode == '合并发送' and len(messages) > 1:
-            # 合并转发
-            chain = []
-            for msg in messages:
-                chain.append(Comp.Plain(msg))
-            await event.send(chain)
+            combined = '\n\n'.join(messages)
+            await event.send(combined)
         else:
-            # 单独发送
             for msg in messages:
-                await event.send(Comp.Plain(msg))
+                await event.send(msg)
     
     @filter.regex(r'.*')
     async def handle_json_card(self, event: AstrMessageEvent):
-        """处理JSON卡片消息"""
         if not self.enable_json_card_parse:
             return
         if self._is_self_message(event):
             return
+        if self._is_user_blacklisted(event):
+            return
         
-        # 检查是否有JSON组件
         has_json = False
         json_data = []
         
@@ -249,7 +254,6 @@ class LinkSanitizerPlugin(Star):
         if not has_json:
             return
         
-        # 从JSON中提取URL
         urls = []
         for data in json_data:
             urls.extend(self._extract_urls_from_json(data))
@@ -259,7 +263,6 @@ class LinkSanitizerPlugin(Star):
         
         logger.info(f"🔗 从JSON卡片中提取到 {len(urls)} 个链接")
         
-        # 处理URL
         results = []
         for url in urls:
             result = await self._process_url(url)
@@ -269,14 +272,13 @@ class LinkSanitizerPlugin(Star):
         if not results:
             return
         
-        # 发送结果
         messages = self._format_result(results)
         if not messages:
             return
         
         if self.reply_mode != '静默':
             for msg in messages:
-                await event.send(Comp.Plain(msg))
+                await event.send(msg)
     
     def _extract_urls_from_json(self, data, depth: int = 0) -> list[str]:
         """递归从JSON中提取URL"""

@@ -23,11 +23,23 @@
         "hint": "开启后从 JSON 卡片消息中提取链接并处理",
         "default": true
     },
+    "only_reply_on_change": {
+        "description": "仅在有变化时回复",
+        "type": "bool",
+        "hint": "开启后只有链接被清理或解析时才回复，无变化则不发送消息",
+        "default": true
+    },
+    "user_blacklist": {
+        "description": "用户黑名单",
+        "type": "string",
+        "hint": "不处理这些用户的消息，用逗号分隔用户ID",
+        "default": ""
+    },
     "reply_mode": {
         "description": "回复模式",
         "type": "string",
         "hint": "选择清理/解析后的回复方式",
-        "default": "合并发送",
+        "default": "单独发送",
         "options": [
             "单独发送",
             "合并发送",
