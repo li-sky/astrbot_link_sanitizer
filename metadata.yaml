@@ -1,0 +1,13 @@
+name: astrbot_link_sanitizer
+desc: 链接清理与解析插件 - 自动清理追踪参数、解析短链接和知乎内容
+help: |
+  功能：
+  1. 自动清理链接中的追踪参数（UTM、分享参数等）
+  2. 解析短链接（b23.tv、t.cn、163cn.tv 等）
+  3. 解析知乎链接，获取标题和内容摘要
+  4. 支持从 JSON 卡片中提取并处理链接
+
+  使用方法：直接在群内发送包含链接的消息即可自动处理
+version: v1.0.0
+author: Assistant
+repo: https://github.com/assistant/astrbot_link_sanitizer

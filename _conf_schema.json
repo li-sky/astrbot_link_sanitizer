@@ -1,0 +1,57 @@
+{
+    "enable_auto_clean": {
+        "description": "启用自动链接清理",
+        "type": "bool",
+        "hint": "开启后自动清理消息中链接的追踪参数",
+        "default": true
+    },
+    "enable_shortlink_resolve": {
+        "description": "启用短链接解析",
+        "type": "bool",
+        "hint": "开启后自动解析短链接（如 b23.tv、t.cn 等）为原始链接",
+        "default": true
+    },
+    "enable_zhihu_parse": {
+        "description": "启用知乎解析",
+        "type": "bool",
+        "hint": "开启后自动解析知乎链接并显示标题摘要",
+        "default": true
+    },
+    "enable_json_card_parse": {
+        "description": "启用 JSON 卡片解析",
+        "type": "bool",
+        "hint": "开启后从 JSON 卡片消息中提取链接并处理",
+        "default": true
+    },
+    "reply_mode": {
+        "description": "回复模式",
+        "type": "string",
+        "hint": "选择清理/解析后的回复方式",
+        "default": "合并发送",
+        "options": [
+            "单独发送",
+            "合并发送",
+            "静默"
+        ]
+    },
+    "include_original_link": {
+        "description": "包含原始链接",
+        "type": "bool",
+        "hint": "回复时是否显示原始链接",
+        "default": false
+    },
+    "max_preview_length": {
+        "description": "最大预览长度",
+        "type": "int",
+        "hint": "知乎等内容的最大预览字符数（0=不限制）",
+        "default": 500,
+        "min": 0,
+        "max": 2000
+    },
+    "custom_tracking_params": {
+        "description": "自定义追踪参数",
+        "type": "string",
+        "hint": "额外的需要移除的URL参数，用逗号分隔（可选）",
+        "default": ""
+    }
+}
