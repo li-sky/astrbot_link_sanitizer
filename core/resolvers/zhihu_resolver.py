@@ -4,8 +4,12 @@ import re
 import json
 import httpx
 from typing import Optional
+from urllib.parse import quote
 from bs4 import BeautifulSoup
 from astrbot.api import logger
+
+
+ARCHIVE_BASE_URL = "https://archive.ph/newest/"
 
 
 class ZhihuResolver:
@@ -21,6 +25,12 @@ class ZhihuResolver:
             'Cookie': ''  # 可选：添加Cookie以获取更多内容
         }
     
+    @staticmethod
+    def get_archive_url(url: str) -> str:
+        """生成 archive.ph 补档链接"""
+        encoded = quote(url, safe=':/?#[]@!$&\'()*+,;=')
+        return f"{ARCHIVE_BASE_URL}{encoded}"
+
     async def parse(self, url: str) -> dict:
         """
         解析知乎链接
