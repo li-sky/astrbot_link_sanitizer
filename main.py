@@ -14,7 +14,7 @@ from typing import Optional
 from urllib.parse import urlparse
 
 from astrbot.api import AstrBotConfig, logger
-from astrbot.api.event import AstrMessageEvent, filter
+from astrbot.api.event import AstrMessageEvent, filter, MessageChain
 import astrbot.api.message_components as Comp
 from astrbot.api.star import Context, Star, register
 
@@ -218,10 +218,10 @@ class LinkSanitizerPlugin(Star):
         
         if self.reply_mode == '合并发送' and len(messages) > 1:
             combined = '\n\n'.join(messages)
-            await event.send(combined)
+            await event.send(MessageChain([Comp.Plain(combined)]))
         else:
             for msg in messages:
-                await event.send(msg)
+                await event.send(MessageChain([Comp.Plain(msg)]))
     
     @filter.regex(r'.*')
     async def handle_json_card(self, event: AstrMessageEvent):
@@ -278,7 +278,7 @@ class LinkSanitizerPlugin(Star):
         
         if self.reply_mode != '静默':
             for msg in messages:
-                await event.send(msg)
+                await event.send(MessageChain([Comp.Plain(msg)]))
     
     def _extract_urls_from_json(self, data, depth: int = 0) -> list[str]:
         """递归从JSON中提取URL"""

@@ -12,6 +12,6 @@ help: |
   配置说明：
   - only_reply_on_change: 仅在链接有变化时才回复
   - user_blacklist: 黑名单用户ID，用逗号分隔
-version: v1.0.1
+version: v1.0.2
 author: Assistant
 repo: https://github.com/li-sky/astrbot_link_sanitizer
