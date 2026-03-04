@@ -14,4 +14,4 @@ help: |
   - user_blacklist: 黑名单用户ID，用逗号分隔
 version: v1.0.1
 author: Assistant
-repo: https://github.com/assistant/astrbot_link_sanitizer
+repo: https://github.com/li-sky/astrbot_link_sanitizer
