@@ -172,7 +172,7 @@ class LinkSanitizerPlugin(Star):
                     parts.append(f"原始: {result['original_url']}")
                 parts.append(f"清理后: {result['cleaned_url']}")
             
-            if result.get('is_short') and result.get('resolved_url'):
+            if result.get('is_short') and result.get('resolved_url') and not has_content:
                 has_content = True
                 parts.append(f"解析后: {result['resolved_url']}")
             
