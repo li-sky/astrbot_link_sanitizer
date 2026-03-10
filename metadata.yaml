@@ -6,12 +6,14 @@ help: |
   2. 解析短链接（b23.tv、t.cn、163cn.tv 等）
   3. 解析知乎链接，获取标题和内容摘要
   4. 支持从 JSON 卡片中提取并处理链接
+  5. 知乎内容补档（archive.ph），内容被删除后仍可查看
 
   使用方法：直接在群内发送包含链接的消息即可自动处理
   
   配置说明：
   - only_reply_on_change: 仅在链接有变化时才回复
   - user_blacklist: 黑名单用户ID，用逗号分隔
-version: v1.0.2
+  - enable_zhihu_archive: 为知乎链接生成 archive.ph 补档链接
+version: v1.0.3
 author: Assistant
 repo: https://github.com/li-sky/astrbot_link_sanitizer

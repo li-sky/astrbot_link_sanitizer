@@ -20,6 +20,7 @@ from astrbot.api.star import Context, Star, register
 
 from .core.cleaners import BaseCleaner, BilibiliCleaner, XiaohongshuCleaner, ZhihuCleaner
 from .core.resolvers import resolve_short_url, parse_zhihu_url
+from .core.resolvers.zhihu_resolver import ZhihuResolver
 from .core.common import extract_urls, is_short_url
 
 
@@ -37,7 +38,7 @@ class LinkSanitizerPlugin(Star):
         self.xhs_cleaner = XiaohongshuCleaner(self.custom_tracking_params)
         self.zhihu_cleaner = ZhihuCleaner(self.custom_tracking_params)
         
-        logger.info(f"🔗 LinkSanitizer 插件已加载 - 清理:{self.enable_auto_clean}, 短链:{self.enable_shortlink_resolve}, 知乎:{self.enable_zhihu_parse}")
+        logger.info(f"🔗 LinkSanitizer 插件已加载 - 清理:{self.enable_auto_clean}, 短链:{self.enable_shortlink_resolve}, 知乎:{self.enable_zhihu_parse}, 补档:{self.enable_zhihu_archive}")
     
     def _load_config(self):
         """加载配置"""
@@ -45,6 +46,7 @@ class LinkSanitizerPlugin(Star):
         self.enable_shortlink_resolve = bool(self._get_config('enable_shortlink_resolve', True))
         self.enable_zhihu_parse = bool(self._get_config('enable_zhihu_parse', True))
         self.enable_json_card_parse = bool(self._get_config('enable_json_card_parse', True))
+        self.enable_zhihu_archive = bool(self._get_config('enable_zhihu_archive', False))
         
         self.reply_mode = str(self._get_config('reply_mode', '合并发送'))
         self.include_original_link = bool(self._get_config('include_original_link', False))
@@ -133,11 +135,19 @@ class LinkSanitizerPlugin(Star):
             
             # 3. 解析知乎
             parsed = urlparse(url)
-            if self.enable_zhihu_parse and 'zhihu.com' in parsed.netloc:
+            netloc = parsed.netloc.lower()
+            is_zhihu = netloc == 'zhihu.com' or netloc.endswith('.zhihu.com')
+            if is_zhihu and (self.enable_zhihu_parse or self.enable_zhihu_archive):
                 result['is_zhihu'] = True
+            if self.enable_zhihu_parse and is_zhihu:
                 zhihu_result = await parse_zhihu_url(url, self.max_preview_length)
                 if zhihu_result.get('title'):
                     result['zhihu_info'] = zhihu_result
+            
+            # 4. 知乎内容补档
+            if self.enable_zhihu_archive and result.get('is_zhihu'):
+                archive_target = result.get('cleaned_url') or url
+                result['zhihu_archive_url'] = ZhihuResolver.get_archive_url(archive_target)
                     
         except Exception as e:
             logger.warning(f"处理URL失败 {url}: {e}")
@@ -165,6 +175,10 @@ class LinkSanitizerPlugin(Star):
                 
                 if zhihu.get('vote_count'):
                     parts.append(f"👍 {zhihu['vote_count']} 赞同")
+            
+            if result.get('zhihu_archive_url'):
+                has_content = True
+                parts.append(f"🗃️ 补档: {result['zhihu_archive_url']}")
             
             if result.get('cleaned_url') and result['cleaned_url'] != result['original_url']:
                 has_content = True

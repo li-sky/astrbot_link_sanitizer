@@ -65,5 +65,11 @@
         "type": "string",
         "hint": "额外的需要移除的URL参数，用逗号分隔（可选）",
         "default": ""
+    },
+    "enable_zhihu_archive": {
+        "description": "启用知乎内容补档",
+        "type": "bool",
+        "hint": "开启后为知乎链接附加 archive.ph 补档链接，便于内容被删除后仍可查看",
+        "default": false
     }
 }
